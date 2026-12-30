@@ -1,26 +1,29 @@
 # ==============================
-# colmado.py — versión 0.12
+# colmado.py — versión 0.13
 # App del Colmado Don Fello
-# Capítulo 12: random, datetime — producto del día y diario
+# Capítulo 13: Gráficos — ventas visualizadas con matplotlib
 # ==============================
 
 import csv
-# NUEVO
 import math
 import random
 from datetime import datetime
 from pathlib import Path
 
-LIMITE_FIAO  = 500.0
 # NUEVO
-# 10 % de descuento al producto del día
-DESCUENTO_DIA = 0.10
-SEP          = "=" * 42
-DIRECTORIO   = Path(__file__).parent
+try:
+    import matplotlib.pyplot as plt
+    MATPLOTLIB_DISPONIBLE = True
+except ImportError:
+    MATPLOTLIB_DISPONIBLE = False
 
-ARCHIVO_INV   = DIRECTORIO / "inventario.csv"
-ARCHIVO_FIAO  = DIRECTORIO / "libreta_fiao.csv"
-# NUEVO
+LIMITE_FIAO   = 500.0
+DESCUENTO_DIA = 0.10
+SEP           = "=" * 42
+DIRECTORIO    = Path(__file__).parent
+
+ARCHIVO_INV    = DIRECTORIO / "inventario.csv"
+ARCHIVO_FIAO   = DIRECTORIO / "libreta_fiao.csv"
 ARCHIVO_VENTAS = DIRECTORIO / "ventas.csv"
 
 INVENTARIO_DEFAULT = {
@@ -30,10 +33,9 @@ INVENTARIO_DEFAULT = {
     "Azúcar": {"precio": 55.0, "stock": 40, "unidad": "lb"},
     "Café": {"precio": 90.0, "stock": 15, "unidad": "lb"},
 }
-inventario      = {}
-libreta_fiao    = {}
-# NUEVO
-# nombre del producto con descuento
+
+inventario       = {}
+libreta_fiao     = {}
 producto_del_dia = None
 
 # ── Persistencia ──────────────────────────────
@@ -46,7 +48,6 @@ def cargar_inventario():
                   encoding="utf-8") as f:
             lector = csv.reader(f)
             cabecera = next(lector, None)
-            # CAMBIÓ
             if cabecera not in (None, ["producto", "precio",
                                        "stock", "unidad"]):
                 print(f"  {arch}, línea 1:")
@@ -93,7 +94,6 @@ def cargar_libreta():
                   encoding="utf-8") as f:
             lector = csv.reader(f)
             cabecera = next(lector, None)
-            # CAMBIÓ
             if cabecera not in (None, ["cliente", "deuda"]):
                 print(f"  {arch}, línea 1:")
                 print("  debe ser cliente,deuda")
@@ -141,9 +141,7 @@ def guardar_libreta():
             escritor.writerow([cliente, deuda])
     print("  Libreta de fiao guardada.")
 
-# NUEVO
 def registrar_en_diario(nombre_p, cantidad, total):
-    """Agrega una fila al diario de ventas (modo append)."""
     es_nuevo = (not ARCHIVO_VENTAS.exists()
                 or ARCHIVO_VENTAS.stat().st_size == 0)
     with open(ARCHIVO_VENTAS, "a", newline="",
@@ -156,9 +154,63 @@ def registrar_en_diario(nombre_p, cantidad, total):
         escritor.writerow([ahora, nombre_p, cantidad,
                            f"{total:.2f}"])
 
-# ── Producto del día ──────────────────────────────
+# ── Gráfico de ventas ──────────────────────────────
 
 # NUEVO
+def ver_grafico_ventas():
+    if not MATPLOTLIB_DISPONIBLE:
+        print("\n  matplotlib no está instalado.")
+        print("  Ejecuta: python -m pip install matplotlib")
+        return
+    if not ARCHIVO_VENTAS.exists():
+        print("\n  No hay ventas registradas todavía.")
+        return
+    from collections import defaultdict
+    ventas_por_dia = defaultdict(float)
+    try:
+        with open(ARCHIVO_VENTAS, "r", newline="",
+                  encoding="utf-8") as f:
+            lector = csv.reader(f)
+            cabecera = next(lector, None)
+            if cabecera and cabecera[0] != "fecha_hora":
+                f.seek(0)
+            for fila in lector:
+                fecha_hora, _, _, total = fila
+                dia = fecha_hora[:10]
+                ventas_por_dia[dia] += float(total)
+    except (FileNotFoundError, ValueError) as e:
+        print(f"  Error al leer ventas.csv: {e}")
+        return
+    if not ventas_por_dia:
+        print("\n  El archivo de ventas está vacío.")
+        return
+    dias      = sorted(ventas_por_dia.keys())
+    totales   = [ventas_por_dia[d] for d in dias]
+    etiquetas = [
+        datetime.strptime(d, "%Y-%m-%d").strftime("%d/%m/%y")
+        for d in dias
+    ]
+    ancho = max(6, len(dias) * 1.2)
+    fig, ax = plt.subplots(figsize=(ancho, 5))
+    barras = ax.bar(etiquetas, totales, color="#002D62",
+                    edgecolor="white")
+    for barra, valor in zip(barras, totales):
+        ax.text(barra.get_x() + barra.get_width() / 2,
+                valor + max(totales) * 0.01,
+                f"{valor:,.0f}", ha="center", va="bottom",
+                fontsize=8)
+    ax.set_title("Ventas por día — Colmado Don Fello",
+                 fontsize=13, fontweight="bold")
+    ax.set_xlabel("Fecha")
+    ax.set_ylabel("Total (pesos RD$)")
+    plt.tight_layout()
+    ruta_png = DIRECTORIO / "ventas_grafico.png"
+    plt.savefig(ruta_png, dpi=150)
+    print(f"\n  Gráfico guardado en: {ruta_png}")
+    plt.show()
+
+# ── Producto del día ──────────────────────────────
+
 def elegir_producto_del_dia():
     global producto_del_dia
     if not inventario:
@@ -174,10 +226,7 @@ def elegir_producto_del_dia():
         f"(-{DESCUENTO_DIA*100:.0f}%)"
     )
 
-# NUEVO
 def precio_efectivo(nombre_p):
-    """Devuelve el precio del producto, con descuento si es
-    el del día."""
     precio = inventario[nombre_p]["precio"]
     if nombre_p == producto_del_dia:
         return precio * (1 - DESCUENTO_DIA)
@@ -198,7 +247,6 @@ def pedir_entero(mensaje, minimo=None, maximo=None):
         except ValueError:
             print("  Escribe un número entero, por favor.")
 
-# CAMBIÓ
 def pedir_flotante(mensaje, minimo=None, maximo=None):
     while True:
         try:
@@ -219,35 +267,28 @@ def pedir_flotante(mensaje, minimo=None, maximo=None):
 
 # ── Funciones de cálculo ──────────────────────────────
 
-# CAMBIÓ
 def desglosar(subtotal, tasa=0.18):
     # Se redondea a centavos: se cobra lo que ves
     subtotal = round(subtotal, 2)
     itbis = round(subtotal * tasa, 2)
     return subtotal, itbis, round(subtotal + itbis, 2)
 
-
-
 # ── Funciones de presentación ─────────────────────────────
 
 def mostrar_inventario():
-    # CAMBIÓ
     print(
         f"\n  {'Producto':18} {'Precio':>9} {'Stock':>7}  "
         f"{'Oferta':>6}"
     )
     print("  " + "-" * 46)
     for nombre, d in inventario.items():
-        # CAMBIÓ
         precio = precio_efectivo(nombre)
         marca  = " *" if nombre == producto_del_dia else ""
         print(
             f"  {nombre:18} {precio:>8.2f}  "
             f"{d['stock']:>5} {d['unidad']}{marca}"
         )
-    # CAMBIÓ
     print("  " + "-" * 46)
-    # NUEVO
     if producto_del_dia:
         print(
             f"  * = {producto_del_dia} con "
@@ -272,7 +313,6 @@ def mostrar_libreta():
 
 def gestionar_fiao(nombre, faltante):
     deuda_prev  = libreta_fiao.get(nombre, 0.0)
-    # CAMBIÓ
     nueva_deuda = round(deuda_prev + faltante, 2)
     if nueva_deuda > LIMITE_FIAO:
         print(
@@ -311,11 +351,9 @@ def registrar_venta():
         minimo=1, maximo=d["stock"]
     )
 
-    # CAMBIÓ
     precio  = precio_efectivo(nombre_p)
     sub, itbis, total = desglosar(precio * cantidad)
 
-    # NUEVO
     if nombre_p == producto_del_dia:
         print(f"\n  * Precio especial del día aplicado.")
     print(f"\n  {cantidad} {d['unidad']} de {nombre_p}")
@@ -323,13 +361,11 @@ def registrar_venta():
     print(f"  ITBIS:    {itbis:.2f} pesos")
     print(f"  TOTAL:    {total:.2f} pesos")
 
-    # CAMBIÓ
     pago = round(pedir_flotante("  ¿Con cuánto paga? RD$ ",
                                 minimo=0.01), 2)
 
     if pago >= total:
         inventario[nombre_p]["stock"] -= cantidad
-        # NUEVO
         registrar_en_diario(nombre_p, cantidad, total)
         guardar_inventario()
         guardar_libreta()
@@ -337,12 +373,10 @@ def registrar_venta():
             f"  Vuelto: {pago - total:.2f} pesos. ¡Gracias!"
         )
     else:
-        # CAMBIÓ
         faltante = round(total - pago, 2)
         print(f"  Faltan {faltante:.2f} pesos.")
         resp = input("  ¿Fiar el resto? (s/n): ").lower()
         if resp == "s":
-            # CAMBIÓ
             nombre_c = ""
             while nombre_c == "":
                 nombre_c = input(
@@ -350,13 +384,13 @@ def registrar_venta():
                 ).strip().title()
             if gestionar_fiao(nombre_c, faltante):
                 inventario[nombre_p]["stock"] -= cantidad
-                # NUEVO
                 registrar_en_diario(nombre_p, cantidad,
                                     total)
                 guardar_inventario()
                 guardar_libreta()
         else:
             print("  Venta cancelada.")
+
 # ── Menú principal ──────────────────────────────
 
 def main():
@@ -365,20 +399,20 @@ def main():
     print(SEP)
     cargar_inventario()
     cargar_libreta()
-    # NUEVO
     elegir_producto_del_dia()
 
     while True:
         print(f"\n{SEP}")
         print("           Colmado Don Fello")
-        # NUEVO
         ahora = datetime.now().strftime("%d/%m/%Y  %H:%M")
         print(f"  {ahora}")
         print(SEP)
         print("  1. Ver inventario")
         print("  2. Registrar venta")
         print("  3. Ver libreta de fiao")
-        print("  4. Salir")
+        # CAMBIÓ
+        print("  4. Ver gráfico de ventas")
+        print("  5. Salir")
         print(SEP)
 
         try:
@@ -386,14 +420,17 @@ def main():
             if   opcion == "1": mostrar_inventario()
             elif opcion == "2": registrar_venta()
             elif opcion == "3": mostrar_libreta()
-            elif opcion == "4":
+            # CAMBIÓ
+            elif opcion == "4": ver_grafico_ventas()
+            elif opcion == "5":
                 guardar_inventario()
                 guardar_libreta()
                 print("\n¡Hasta mañana, Don Fello!")
                 break
             else:
+                # CAMBIÓ
                 print(
-                    "  Opción no válida. Elige 1, 2, 3 o 4."
+                    "  Opción no válida. Elige del 1 al 5."
                 )
         except Exception as e:
             print(f"  Ocurrió un error inesperado: {e}")
