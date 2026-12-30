@@ -1,0 +1,7 @@
+print("=====================================")
+print("   Bienvenido al Colmado Don Fello")
+print("   El colmado del barrio")
+print("=====================================")
+print()
+print("Esta app está en construcción...")
+print("Vuelve al capítulo 2 para verla crecer.")
