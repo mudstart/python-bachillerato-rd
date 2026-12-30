@@ -1,19 +1,21 @@
-# Capítulo 3 — Variables: gavetas con etiqueta
+# Capítulo 4 — Entrada y salida: habla con el usuario
 
-Aquí la app de Don Fello calcula una cuenta real con ITBIS, usando variables de varios tipos.
+En este capítulo el programa deja de tener los datos escritos dentro y se los pregunta al usuario.
 
 ## Punto de partida de este capítulo
 
-Esta rama es el punto de partida del capítulo 3. Trae lo que ya hiciste antes y los archivos nuevos del capítulo, vacíos, para que los escribas.
+Esta rama es el punto de partida del capítulo 4. Trae lo que ya hiciste antes y los archivos nuevos del capítulo, vacíos, para que los escribas.
 
 | Archivo | Estado |
 |---|---|
-| `colmado.py` | versión 0.2 de la app de Don Fello (lo que dejaste al terminar el capítulo 2); en este capítulo la conviertes en la 0.3 |
+| `colmado.py` | versión 0.3 de la app de Don Fello (lo que dejaste al terminar el capítulo 3); en este capítulo la conviertes en la 0.4 |
 | `hola_mundo.py` | completo (capítulo 1). Tu primer programa: imprime `¡Hola, mundo!`. |
 
-**Lo que vas a construir:** en `colmado.py`, la versión 0.3: calcula subtotal, ITBIS (18 %) y total de unas compras y las imprime como un ticket.
+**Lo que vas a construir:** en `colmado.py`, la versión 0.4: pide las cantidades de cada producto y con cuánto paga el cliente, y calcula el vuelto.
 
 ## Cómo ejecutarlo
+
+Ejecuta el programa desde la terminal y **escribe las respuestas cuando te las pida**:
 
 ```
 python colmado.py
@@ -21,9 +23,9 @@ python colmado.py
 
 ## Cosas técnicas que conviene saber
 
-- **Una variable es una etiqueta, no una caja.** `precio = 42` no guarda el número «dentro» del nombre: pone el nombre `precio` apuntando al valor 42. Por eso puedes reasignarla (`precio = 45`).
-- **Tipos básicos:** `int` (enteros), `float` (decimales), `str` (texto) y `bool` (`True`/`False`). Con `type(x)` ves de qué tipo es `x`.
-- **Los decimales son aproximados.** En el REPL prueba `0.1 + 0.2`: da `0.30000000000000004`. No es un error de Python: los `float` se guardan en binario y algunos decimales no caben exactos. Para mostrar dinero, se da formato al imprimir.
-- **`/` siempre devuelve `float`**, aunque la división sea exacta: `6 / 2` da `3.0`. Por eso, en el reto del promedio, el resultado es `float`.
-- **f-strings.** `f"Total: {total}"` mete el valor de la variable dentro del texto. Las llaves aceptan formato: `{total:.2f}` muestra dos decimales.
-- **Conversiones:** `int("5")`, `float("3.5")` y `str(10)` cambian de tipo. Si el texto no se puede convertir, Python da un error.
+- **`input()` siempre devuelve texto.** Aunque escribas `5`, lo que recibe el programa es la cadena `"5"`. Si intentas sumarla a un número, Python da `TypeError`.
+- **Hay que convertir.** `int(input("Cantidad: "))` para enteros y `float(input("Precio: "))` para decimales. Es el patrón que verás una y otra vez.
+- **Si el usuario escribe letras donde se espera un número**, `int()` y `float()` fallan con `ValueError` y el programa se detiene. Con los programas de este capítulo, escribe solo números.
+- **`round()` y `:.2f` no son lo mismo.** `round(3.14159, 2)` cambia el número; `f"{3.14159:.2f}"` solo cambia cómo se **muestra**, el número sigue igual.
+- **`print()` tiene opciones.** `sep` cambia el separador entre los valores y `end` cambia lo que se imprime al final (por defecto, un salto de línea).
+- **Dividir entre cero** da `ZeroDivisionError`. Pruébalo con el reto `consumo.py`: si escribes 0 galones, el programa falla.
