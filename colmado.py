@@ -1,12 +1,12 @@
 # ==============================
-# colmado.py — versión 0.8
+# colmado.py — versión 0.9
 # App del Colmado Don Fello
-# Capítulo 8: Diccionarios — inventario y fiao
+# Capítulo 9: Funciones — una función por operación
 # ==============================
 
 LIMITE_FIAO = 500.0
+SEP         = "=" * 42
 
-# --- Inventario: diccionario anidado ---
 inventario = {
     "Arroz": {"precio": 42.0, "stock": 50,
               "unidad": "lb"},
@@ -20,29 +20,40 @@ inventario = {
              "unidad": "lb"},
 }
 
-# --- Libreta de fiao: {nombre: deuda} ---
 libreta_fiao = {
     "Juan Pérez": 150.0,
     "Rosa Marte": 80.0,
 }
 
-separador = "=" * 42
+
+# ── Funciones de cálculo ─────────────────────────────
+
+def desglosar(subtotal, tasa=0.18):
+    """Calcula ITBIS y total. Devuelve (subtotal,
+    itbis, total)."""
+    itbis = subtotal * tasa
+    return subtotal, itbis, subtotal + itbis
+
+
+# ── Funciones de presentación ────────────────────────
 
 def mostrar_inventario():
+    """Imprime la tabla del inventario."""
     print(
         f"\n  {'Producto':18} {'Precio':>9} "
         f"{'Stock':>7}"
     )
     print("  " + "-" * 38)
-    for nombre, datos in inventario.items():
+    for nombre, d in inventario.items():
         print(
-            f"  {nombre:18} "
-            f"{datos['precio']:>8.2f}  "
-            f"{datos['stock']:>5} {datos['unidad']}"
+            f"  {nombre:18} {d['precio']:>8.2f}  "
+            f"{d['stock']:>5} {d['unidad']}"
         )
     print("  " + "-" * 38)
 
+
 def mostrar_libreta():
+    """Imprime la tabla de la libreta de fiao."""
     if not libreta_fiao:
         print("\n  La libreta está vacía. ¡Qué bien!")
         return
@@ -56,118 +67,118 @@ def mostrar_libreta():
         f"{sum(libreta_fiao.values()):>9.2f} pesos"
     )
 
-# ── Menú principal ──────────────────────────────
-while True:
-    print(f"\n{separador}")
-    print("           Colmado Don Fello")
-    print(separador)
-    print("  1. Ver inventario")
-    print("  2. Registrar venta")
-    print("  3. Ver libreta de fiao")
-    print("  4. Salir")
-    print(separador)
-    opcion = input("  Elige una opción: ").strip()
 
-    # ── Opción 1: Inventario ─────────────────────────
-    if opcion == "1":
-        mostrar_inventario()
+# ── Función de lógica de fiao ────────────────────────
 
-    # ── Opción 2: Registrar venta ────────────────────
-    elif opcion == "2":
-        mostrar_inventario()
-        nombre_p = input(
-            "\n  ¿Qué producto? "
-        ).strip().capitalize()
+def gestionar_fiao(nombre, faltante):
+    """Registra o actualiza la deuda de un cliente.
+    Devuelve True si se aprobó."""
+    deuda_prev  = libreta_fiao.get(nombre, 0.0)
+    nueva_deuda = deuda_prev + faltante
+    if nueva_deuda > LIMITE_FIAO:
+        print(
+            f"  No se puede fiar. Deuda llegaría a "
+            f"{nueva_deuda:.2f} pesos."
+        )
+        return False
+    libreta_fiao[nombre] = nueva_deuda
+    print(
+        f"  Deuda de {nombre}: {nueva_deuda:.2f} "
+        f"pesos. ¡Gracias!"
+    )
+    return True
 
-        if nombre_p not in inventario:
-            print(
-                f"  '{nombre_p}' no está en el "
-                f"inventario."
-            )
-        else:
-            datos_p  = inventario[nombre_p]
-            cantidad = int(input(
-                f"  Cantidad ({datos_p['unidad']}): "
-            ))
 
-            if cantidad > datos_p["stock"]:
-                print(
-                    "  Stock insuficiente (hay "
-                    f"{datos_p['stock']} "
-                    f"{datos_p['unidad']})."
-                )
-            else:
-                subtotal = datos_p["precio"] * cantidad
-                itbis    = subtotal * 0.18
-                total    = subtotal + itbis
+# ── Función principal de venta ───────────────────────
 
-                print(
-                    f"\n  {cantidad} "
-                    f"{datos_p['unidad']} de {nombre_p}"
-                )
-                print(
-                    f"  Subtotal: {subtotal:.2f} pesos"
-                )
-                print(f"  ITBIS:    {itbis:.2f} pesos")
-                print(f"  TOTAL:    {total:.2f} pesos")
+def registrar_venta():
+    """Conduce el flujo completo de una venta:
+    selección, pago y fiao."""
+    mostrar_inventario()
+    nombre_p = input(
+        "\n  ¿Qué producto? "
+    ).strip().capitalize()
 
-                pago = float(input(
-                    "  ¿Con cuánto paga? RD$ "
-                ))
+    if nombre_p not in inventario:
+        print(
+            f"  '{nombre_p}' no está en el inventario."
+        )
+        return
 
-                if pago >= total:
-                    datos_p["stock"] -= cantidad
-                    print(
-                        f"  Vuelto: {pago - total:.2f} "
-                        "pesos. ¡Gracias!"
-                    )
-                else:
-                    faltante = total - pago
-                    print(
-                        f"  Faltan {faltante:.2f} "
-                        "pesos."
-                    )
-                    resp = input(
-                        "  ¿Fiar el resto? (s/n): "
-                    ).lower()
+    d        = inventario[nombre_p]
+    cantidad = int(input(
+        f"  Cantidad ({d['unidad']}): "
+    ))
 
-                    if resp == "s":
-                        nombre_c   = input(
-                            "  Nombre del cliente: "
-                        ).strip().title()
-                        deuda_prev = libreta_fiao.get(
-                            nombre_c, 0.0)
-                        nueva_deuda = (
-                            deuda_prev + faltante)
+    if cantidad > d["stock"]:
+        print(
+            f"  Stock insuficiente (hay {d['stock']} "
+            f"{d['unidad']})."
+        )
+        return
 
-                        if nueva_deuda <= LIMITE_FIAO:
-                            libreta_fiao[nombre_c] = (
-                                nueva_deuda)
-                            datos_p["stock"] -= cantidad
-                            print(
-                                "  Deuda de "
-                                f"{nombre_c}: "
-                                f"{nueva_deuda:.2f} "
-                                "pesos. ¡Gracias!"
-                            )
-                        else:
-                            print(
-                                "  No se puede fiar. "
-                                "Deuda llegaría a "
-                                f"{nueva_deuda:.2f} "
-                                "pesos."
-                            )
-                    else:
-                        print("  Venta cancelada.")
+    sub, itbis, total = desglosar(
+        d["precio"] * cantidad)
 
-    # ── Opción 3: Libreta de fiao ────────────────────
-    elif opcion == "3":
-        mostrar_libreta()
+    print(
+        f"\n  {cantidad} {d['unidad']} de {nombre_p}"
+    )
+    print(f"  Subtotal: {sub:.2f} pesos")
+    print(f"  ITBIS:    {itbis:.2f} pesos")
+    print(f"  TOTAL:    {total:.2f} pesos")
 
-    # ── Opción 4: Salir ──────────────────────────────
-    elif opcion == "4":
-        print("\n¡Hasta mañana, Don Fello!")
-        break
+    pago = float(input("  ¿Con cuánto paga? RD$ "))
 
+    if pago >= total:
+        inventario[nombre_p]["stock"] -= cantidad
+        print(
+            f"  Vuelto: {pago - total:.2f} pesos. "
+            f"¡Gracias!"
+        )
     else:
-        print("  Opción no válida. Elige 1, 2, 3 o 4.")
+        faltante = total - pago
+        print(f"  Faltan {faltante:.2f} pesos.")
+        resp = input(
+            "  ¿Fiar el resto? (s/n): "
+        ).lower()
+        if resp == "s":
+            nombre_c = input(
+                "  Nombre del cliente: "
+            ).strip().title()
+            if gestionar_fiao(nombre_c, faltante):
+                inventario[nombre_p]["stock"] -= cantidad
+        else:
+            print("  Venta cancelada.")
+
+
+# ── Función principal ──────────────────────────────
+
+def main():
+    """Ciclo principal del menú."""
+    while True:
+        print(f"\n{SEP}")
+        print("           Colmado Don Fello")
+        print(SEP)
+        print("  1. Ver inventario")
+        print("  2. Registrar venta")
+        print("  3. Ver libreta de fiao")
+        print("  4. Salir")
+        print(SEP)
+        opcion = input("  Elige una opción: ").strip()
+
+        if   opcion == "1": mostrar_inventario()
+        elif opcion == "2": registrar_venta()
+        elif opcion == "3": mostrar_libreta()
+        elif opcion == "4":
+            print("\n¡Hasta mañana, Don Fello!")
+            break
+        else:
+            print(
+                "  Opción no válida. Elige 1, 2, 3 o "
+                "4."
+            )
+
+
+# ── Punto de entrada ──────────────────────────────
+if __name__ == "__main__":
+    main()
