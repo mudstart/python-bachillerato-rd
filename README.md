@@ -1,17 +1,17 @@
-# Capítulo 6 — Ciclos: repite sin cansarte
+# Capítulo 7 — Listas y tuplas: colecciones de valores
 
-La app ahora atiende a todos los clientes del día sin reiniciarse.
+El inventario y la libreta de fiao dejan de ser variables sueltas y pasan a ser listas.
 
 ## Punto de partida de este capítulo
 
-Esta rama es el punto de partida del capítulo 6. Trae lo que ya hiciste antes y los archivos nuevos del capítulo, vacíos, para que los escribas.
+Esta rama es el punto de partida del capítulo 7. Trae lo que ya hiciste antes y los archivos nuevos del capítulo, vacíos, para que los escribas.
 
 | Archivo | Estado |
 |---|---|
-| `colmado.py` | versión 0.5 de la app de Don Fello (lo que dejaste al terminar el capítulo 5); en este capítulo la conviertes en la 0.6 |
+| `colmado.py` | versión 0.6 de la app de Don Fello (lo que dejaste al terminar el capítulo 6); en este capítulo la conviertes en la 0.7 |
 | `hola_mundo.py` | completo (capítulo 1). Tu primer programa: imprime `¡Hola, mundo!`. |
 
-**Lo que vas a construir:** en `colmado.py`, la versión 0.6: un `while True` atiende clientes uno tras otro y, al cerrar el día, muestra un resumen de ventas.
+**Lo que vas a construir:** en `colmado.py`, la versión 0.7: menú de cuatro opciones (ver inventario, registrar venta, ver libreta, salir) con listas.
 
 ## Cómo ejecutarlo
 
@@ -21,8 +21,8 @@ python colmado.py
 
 ## Cosas técnicas que conviene saber
 
-- **`while` repite mientras la condición sea cierta.** Si la condición nunca deja de ser cierta, el programa no termina. Para detener un ciclo infinito en la terminal presiona **`Ctrl+C`**.
-- **`break` sale del ciclo; `continue` salta a la siguiente vuelta.** `while True` con un `break` adentro es la forma normal de «repetir hasta que el usuario diga basta».
-- **Contador y acumulador.** Un contador suma 1 en cada vuelta (`intentos += 1`); un acumulador suma un valor (`total += precio`). Se crean **antes** del ciclo, en cero.
-- **`for` cuando sabes cuántas veces.** `for i in range(5)` da 0, 1, 2, 3, 4: el final **no** se incluye.
-- **Una librería en el reto de adivinar.** El programa empieza con `import random`. `random` viene incluido con Python, pero no se carga solo: hay que pedirlo con `import`. `random.randint(1, 100)` elige un entero entre 1 y 100, **ambos incluidos**. Para probar tu programa sin azar, escribe `secreto = 62` en lugar de esa línea.
+- **El primer elemento es el 0.** En `[10, 20, 30]`, `lista[0]` es 10 y `lista[-1]` es el último. Pedir una posición que no existe da `IndexError`.
+- **Las listas se pueden cambiar; las tuplas no.** `append`, `remove` y `lista[0] = 5` modifican una lista. Una tupla `(1, 2)` es fija. Una tupla de **un solo elemento** necesita la coma: `(5,)`; `(5)` es solo el número 5 entre paréntesis.
+- **Copiar una lista no es `lista2 = lista1`.** Eso crea **dos nombres para la misma lista**: si cambias una, cambia la otra. Para una copia independiente usa `lista1.copy()`.
+- **`enumerate()`** da la posición y el valor a la vez en un `for`; la app lo usa para numerar los productos.
+- **Listas paralelas.** Esta versión guarda nombres y precios en dos listas separadas y las une por la posición. Funciona, pero es frágil: si borras un precio y no su producto, quedan desalineadas. Fíjate en esa dificultad.
