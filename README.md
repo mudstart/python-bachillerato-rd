@@ -1,41 +1,49 @@
-# Capítulo 12 — Módulos útiles: random, datetime y turtle
+# Capítulo 13 — Gráficos con datos dominicanos
 
-Un **módulo** es un archivo de Python con herramientas ya hechas que puedes cargar con `import`. Con ellos la app gana un producto del día y un diario de ventas.
+Este capítulo usa por primera vez una **librería externa**: `matplotlib`. A diferencia de los módulos del capítulo anterior, esta no viene con Python.
 
 ## Punto de partida de este capítulo
 
-Esta rama es el punto de partida del capítulo 12. Trae lo que ya hiciste antes y los archivos nuevos del capítulo, vacíos, para que los escribas.
+Esta rama es el punto de partida del capítulo 13. Trae lo que ya hiciste antes y los archivos nuevos del capítulo, vacíos, para que los escribas.
 
 | Archivo | Estado |
 |---|---|
-| `colmado.py` | versión 0.11 de la app de Don Fello (lo que dejaste al terminar el capítulo 11); en este capítulo la conviertes en la 0.12 |
+| `colmado.py` | versión 0.12 de la app de Don Fello (lo que dejaste al terminar el capítulo 12); en este capítulo la conviertes en la 0.13 |
 | `hola_mundo.py` | completo (capítulo 1). Tu primer programa: imprime `¡Hola, mundo!`. |
-| `demo_turtle.py` | vacío: lo escribes en este capítulo. Dibuja una bandera dominicana simplificada con `turtle`. |
+| `demo_turtle.py` | completo (capítulo 12). Dibuja una bandera dominicana simplificada con `turtle`. |
+| `pib_rd.py` | vacío: lo escribes en este capítulo. Gráfico de líneas del crecimiento del PIB dominicano. |
+| `turismo_rd.py` | vacío: lo escribes en este capítulo. Gráfico de barras de llegadas de turistas; en rojo, los años de menos de 4 millones. |
+| `poblacion_regiones.py` | vacío: lo escribes en este capítulo. Gráfico de población por región (X Censo Nacional, ONE 2022). |
 
-**Lo que vas a construir:** en `colmado.py`, la versión 0.12: producto del día con 10 % de descuento y diario de ventas en `ventas.csv`.
+**Lo que vas a construir:** en `colmado.py`, la versión 0.13: nueva opción **4. Ver gráfico de ventas** (barras con el total vendido por día). La salida pasa a ser la opción 5.
 
-## Cómo ejecutarlos
+## 1. Instalar matplotlib
+
+Abre la terminal (no el REPL de Python) y escribe:
 
 ```
+python -m pip install matplotlib
+```
+
+Solo hace falta **una vez**. Verás `Successfully installed matplotlib-...` al terminar.
+
+**Por qué `python -m pip` y no solo `pip`:** así la librería se instala en el **mismo Python** que usas para ejecutar tus programas. Si tienes varios Pythons en la computadora, un `pip` suelto puede instalarla en otro y después `import matplotlib` falla con `ModuleNotFoundError`.
+
+**De dónde viene:** `pip` descarga las librerías de **PyPI** (<https://pypi.org>), el repositorio oficial de paquetes de Python.
+
+## 2. Ejecutar
+
+```
+python turismo_rd.py
 python colmado.py
-python demo_turtle.py
 ```
-
-## Por qué hay que importar los módulos
-
-Estos tres módulos **vienen incluidos con Python**, pero Python no los carga solo para no gastar memoria en lo que no usas. `import random` los trae a tu programa; después los usas escribiendo el nombre del módulo y un punto: `random.choice(...)`.
-
-- **`random`** — `random.choice(lista)` elige un elemento al azar. La app lo usa para el **producto del día**: por eso cambia en cada ejecución.
-- **`datetime`** — `datetime.now()` da la fecha y la hora actuales; `.strftime("%Y-%m-%d %H:%M")` las convierte en texto con el formato que quieras. En `ventas.csv` quedan como `2026-12-29 10:58`.
-- **`math`** — la app usa `math.isfinite()` para rechazar `nan` e `inf`, dos textos que `float()` acepta pero que no sirven como pago.
-- **`turtle`** — dibuja con una «tortuga» en una ventana. Esa ventana usa **tkinter**, que ya viene con el instalador de python.org. En algunos Linux hay que instalarlo aparte (`sudo apt install python3-tk`); si ves `No module named '_tkinter'`, es eso.
 
 ## Cosas técnicas que conviene saber
 
-- **El diario nunca se borra.** `ventas.csv` se abre en modo `"a"` (agregar): cada venta suma una línea. La primera vez, o si el archivo está vacío, se escribe antes la cabecera `fecha_hora,producto,cantidad,total`.
-- **Se cobra lo que ves.** `desglosar()` redondea subtotal, ITBIS y total a centavos con `round(..., 2)`, para que el total mostrado sea el que se cobra.
-- **El nombre del cliente no puede quedar vacío** al fiar: la app lo vuelve a pedir.
-- **Un `.csv` dañado.** Si una fila de `inventario.csv` o `libreta_fiao.csv` no se puede leer, la app dice cuál es y se detiene **sin sobrescribir** el archivo; corrígelo y vuelve a abrir. Si `inventario.csv` está vacío, arranca con los valores por defecto.
-- **Cabecera y nombres únicos.** Antes de cargar, la app comprueba que la primera línea sea la cabecera (`producto,precio,stock,unidad` o `cliente,deuda`) y que ningún producto o cliente se repita, que el precio sea mayor que cero y que las existencias sean enteras no negativas. Si algo falla, dice el archivo y la línea y se detiene sin guardar nada: así no se pierde una fila por saltarla ni se sustituye un saldo sin avisar.
-- **Guarda tras cada cobro.** Desde esta versión, cada venta cobrada guarda el inventario y la libreta de inmediato.
-- **Probar sin perder datos:** copia el programa a una **carpeta vacía** y ejecútalo allí.
+- **`import matplotlib.pyplot as plt`.** `pyplot` es la parte de la librería que dibuja; `as plt` le pone un apodo corto. Después se usa `plt.bar(...)`, `plt.plot(...)`, `plt.pie(...)`.
+- **`plt.show()` abre una ventana y detiene el programa** hasta que la cierres.
+- **`plt.savefig("nombre.png")` guarda la imagen** y debe llamarse **antes** de `plt.show()`; si no, guarda una imagen en blanco. La app guarda `ventas_grafico.png` junto al programa.
+- **`matplotlib` es opcional en la app.** Si no está instalada, la opción 4 avisa con un mensaje y no se cae; el resto funciona igual.
+- **Si no hay ventas**, el gráfico avisa que no hay datos. Primero registra alguna venta (opción 2), que se guarda en `ventas.csv`.
+- **Las fechas llevan el año** (`29/12/26`) para que dos días con el mismo día y mes de años distintos no se mezclen.
+- **Un gráfico engaña si mezcla unidades.** En el reto de la torta se usa el valor en **pesos** (existencias × precio) y no las existencias, porque sumar libras con litros no da una cantidad con sentido.
