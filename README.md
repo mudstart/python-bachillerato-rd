@@ -1,17 +1,17 @@
-# Capítulo 10 — Leer errores y depurar
+# Capítulo 11 — Archivos: guardar datos para siempre
 
-La app aprende a no apagarse cuando el usuario escribe algo inesperado.
+Hasta aquí, todo lo que hacía la app desaparecía al cerrarla. Ahora el inventario y la libreta de fiao se guardan en archivos y se cargan al abrir.
 
 ## Punto de partida de este capítulo
 
-Esta rama es el punto de partida del capítulo 10. Trae lo que ya hiciste antes y los archivos nuevos del capítulo, vacíos, para que los escribas.
+Esta rama es el punto de partida del capítulo 11. Trae lo que ya hiciste antes y los archivos nuevos del capítulo, vacíos, para que los escribas.
 
 | Archivo | Estado |
 |---|---|
-| `colmado.py` | versión 0.9 de la app de Don Fello (lo que dejaste al terminar el capítulo 9); en este capítulo la conviertes en la 0.10 |
+| `colmado.py` | versión 0.10 de la app de Don Fello (lo que dejaste al terminar el capítulo 10); en este capítulo la conviertes en la 0.11 |
 | `hola_mundo.py` | completo (capítulo 1). Tu primer programa: imprime `¡Hola, mundo!`. |
 
-**Lo que vas a construir:** en `colmado.py`, la versión 0.10: `pedir_entero()` y `pedir_flotante()` repiten la pregunta hasta recibir un número válido, y un `try/except` en el menú atrapa cualquier error inesperado.
+**Lo que vas a construir:** en `colmado.py`, la versión 0.11: al salir guarda `inventario.csv` y `libreta_fiao.csv`; al arrancar los lee. Si no existen, usa el inventario por defecto.
 
 ## Cómo ejecutarlo
 
@@ -19,13 +19,18 @@ Esta rama es el punto de partida del capítulo 10. Trae lo que ya hiciste antes 
 python colmado.py
 ```
 
-Pruébalo a propósito: escribe letras donde pide un número, deja respuestas vacías, pide cantidades negativas.
+- **Primera vez**, sin archivos: dice `Inventario nuevo iniciado con valores por defecto.`
+- Vende algo y sal con la opción 4. Aparecen `inventario.csv` y `libreta_fiao.csv` **junto al programa**.
+- **Segunda vez** dice `Inventario cargado (5 productos).` y los datos siguen ahí.
+
+**Consejo:** para repetir pruebas sin perder tus datos, copia el programa a una **carpeta vacía** y ejecútalo allí. Para empezar de cero, borra los `.csv` de esa carpeta de ensayo.
 
 ## Cosas técnicas que conviene saber
 
-- **Un traceback se lee de abajo hacia arriba.** La última línea dice el **tipo** de error y la causa (`ValueError: invalid literal for int()...`). Las líneas de arriba muestran el camino de llamadas hasta el fallo, con el número de línea.
-- **Los errores más comunes:** `SyntaxError` (escribiste mal la sintaxis), `NameError` (usas un nombre que no existe), `TypeError` (mezclas tipos), `ValueError` (el tipo es correcto pero el valor no), `IndexError`, `KeyError` y `ZeroDivisionError`.
-- **`try` / `except`.** El código del `try` se ejecuta normalmente; si ocurre el error nombrado en `except`, Python salta ahí en lugar de detenerse. Siempre nombra el tipo de error (`except ValueError:`): un `except` sin tipo esconde errores que sí querías ver.
-- **`else` y `finally`.** `else` corre si no hubo error; `finally` corre siempre, haya error o no.
-- **El patrón de reintento:** `while True: try: ... return valor; except ValueError: print("Escribe un número")`. Es lo que hacen las funciones `pedir_*`.
-- **Depurar** es imprimir lo que vale cada variable (`print`), leer el traceback y aislar el problema en el trozo más pequeño de código.
+- **Por qué `with open(...)`.** `with` cierra el archivo solo, aunque ocurra un error. Sin él, un archivo abierto puede quedar a medio escribir.
+- **Modos:** `"r"` lee, `"w"` escribe y **borra** lo que había, `"a"` agrega al final sin borrar.
+- **`newline=""` y `encoding="utf-8"`.** Con `csv`, `newline=""` evita líneas en blanco de más en Windows. `utf-8` asegura que las tildes y la `ñ` se guarden bien.
+- **El módulo `csv`.** `csv.reader` y `csv.writer` se encargan de separar por comas y de poner comillas cuando un texto lleva una coma. Se importa con `import csv`; viene incluido con Python.
+- **Dónde se guarda.** La app construye la ruta con `Path(__file__).parent`: la carpeta del propio programa. Así los archivos siempre quedan al lado, sin importar desde qué carpeta ejecutes el comando. `from pathlib import Path` carga esa herramienta de rutas.
+- **Excel y las tildes.** Si Excel muestra `Ã³` en vez de `ó`, el archivo se debe guardar con `encoding="utf-8-sig"`.
+- **Límite de esta versión.** Los datos se guardan al **salir** del programa. Si lo cierras a la fuerza antes, se pierden los cambios de esa sesión.

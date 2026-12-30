@@ -1,7 +1,7 @@
 # ==============================
-# colmado.py — versión 0.9
+# colmado.py — versión 0.10
 # App del Colmado Don Fello
-# Capítulo 9: Funciones — una función por operación
+# Capítulo 10: Errores y depuración — entrada robusta
 # ==============================
 
 LIMITE_FIAO = 500.0
@@ -26,11 +26,54 @@ libreta_fiao = {
 }
 
 
+# ── Funciones de entrada robusta ─────────────────────
+
+def pedir_entero(mensaje, minimo=None, maximo=None):
+    """Pide un entero hasta recibir uno válido dentro
+    del rango."""
+    while True:
+        try:
+            valor = int(input(mensaje))
+            if minimo is not None and valor < minimo:
+                print(f"  Debe ser {minimo} o más.")
+            elif maximo is not None and valor > maximo:
+                print(f"  Debe ser {maximo} o menos.")
+            else:
+                return valor
+        except ValueError:
+            print(
+                "  Escribe un número entero, por "
+                "favor."
+            )
+
+
+def pedir_flotante(mensaje, minimo=None, maximo=None):
+    """Pide un float hasta recibir uno válido dentro
+    del rango."""
+    while True:
+        try:
+            valor = float(input(mensaje))
+            if minimo is not None and valor < minimo:
+                print(
+                    f"  Debe ser {minimo:.2f} o más."
+                )
+            elif maximo is not None and valor > maximo:
+                print(
+                    f"  Debe ser {maximo:.2f} o menos."
+                )
+            else:
+                return valor
+        except ValueError:
+            print(
+                "  Escribe un número (usa punto para "
+                "decimales)."
+            )
+
+
 # ── Funciones de cálculo ─────────────────────────────
 
 def desglosar(subtotal, tasa=0.18):
-    """Calcula ITBIS y total. Devuelve (subtotal,
-    itbis, total)."""
+    """Devuelve (subtotal, itbis, total)."""
     itbis = subtotal * tasa
     return subtotal, itbis, subtotal + itbis
 
@@ -38,7 +81,6 @@ def desglosar(subtotal, tasa=0.18):
 # ── Funciones de presentación ────────────────────────
 
 def mostrar_inventario():
-    """Imprime la tabla del inventario."""
     print(
         f"\n  {'Producto':18} {'Precio':>9} "
         f"{'Stock':>7}"
@@ -53,7 +95,6 @@ def mostrar_inventario():
 
 
 def mostrar_libreta():
-    """Imprime la tabla de la libreta de fiao."""
     if not libreta_fiao:
         print("\n  La libreta está vacía. ¡Qué bien!")
         return
@@ -68,11 +109,9 @@ def mostrar_libreta():
     )
 
 
-# ── Función de lógica de fiao ────────────────────────
+# ── Lógica de fiao ──────────────────────────────
 
 def gestionar_fiao(nombre, faltante):
-    """Registra o actualiza la deuda de un cliente.
-    Devuelve True si se aprobó."""
     deuda_prev  = libreta_fiao.get(nombre, 0.0)
     nueva_deuda = deuda_prev + faltante
     if nueva_deuda > LIMITE_FIAO:
@@ -89,11 +128,9 @@ def gestionar_fiao(nombre, faltante):
     return True
 
 
-# ── Función principal de venta ───────────────────────
+# ── Venta ──────────────────────────────
 
 def registrar_venta():
-    """Conduce el flujo completo de una venta:
-    selección, pago y fiao."""
     mostrar_inventario()
     nombre_p = input(
         "\n  ¿Qué producto? "
@@ -106,16 +143,16 @@ def registrar_venta():
         return
 
     d        = inventario[nombre_p]
-    cantidad = int(input(
-        f"  Cantidad ({d['unidad']}): "
-    ))
-
-    if cantidad > d["stock"]:
+    if d["stock"] <= 0:
         print(
-            f"  Stock insuficiente (hay {d['stock']} "
-            f"{d['unidad']})."
+            f"  {nombre_p}: agotado. No hay nada que "
+            f"vender."
         )
         return
+    cantidad = pedir_entero(
+        f"  Cantidad ({d['unidad']}): ",
+        minimo=1, maximo=d["stock"]
+    )
 
     sub, itbis, total = desglosar(
         d["precio"] * cantidad)
@@ -127,7 +164,8 @@ def registrar_venta():
     print(f"  ITBIS:    {itbis:.2f} pesos")
     print(f"  TOTAL:    {total:.2f} pesos")
 
-    pago = float(input("  ¿Con cuánto paga? RD$ "))
+    pago = pedir_flotante("  ¿Con cuánto paga? RD$ ",
+                          minimo=0.01)
 
     if pago >= total:
         inventario[nombre_p]["stock"] -= cantidad
@@ -151,10 +189,9 @@ def registrar_venta():
             print("  Venta cancelada.")
 
 
-# ── Función principal ──────────────────────────────
+# ── Menú principal ──────────────────────────────
 
 def main():
-    """Ciclo principal del menú."""
     while True:
         print(f"\n{SEP}")
         print("           Colmado Don Fello")
@@ -164,21 +201,28 @@ def main():
         print("  3. Ver libreta de fiao")
         print("  4. Salir")
         print(SEP)
-        opcion = input("  Elige una opción: ").strip()
 
-        if   opcion == "1": mostrar_inventario()
-        elif opcion == "2": registrar_venta()
-        elif opcion == "3": mostrar_libreta()
-        elif opcion == "4":
-            print("\n¡Hasta mañana, Don Fello!")
-            break
-        else:
+        try:
+            opcion = input(
+                "  Elige una opción: "
+            ).strip()
+            if   opcion == "1": mostrar_inventario()
+            elif opcion == "2": registrar_venta()
+            elif opcion == "3": mostrar_libreta()
+            elif opcion == "4":
+                print("\n¡Hasta mañana, Don Fello!")
+                break
+            else:
+                print(
+                    "  Opción no válida. Elige 1, 2, "
+                    "3 o 4."
+                )
+        except Exception as e:
             print(
-                "  Opción no válida. Elige 1, 2, 3 o "
-                "4."
+                f"  Ocurrió un error inesperado: {e}"
             )
+            print("  El programa continúa.")
 
 
-# ── Punto de entrada ──────────────────────────────
 if __name__ == "__main__":
     main()
